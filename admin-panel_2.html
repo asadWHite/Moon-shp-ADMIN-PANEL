@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOON SHOP — Панель управления</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230A0A0A'/%3E%3Cpath d='M62 20a32 32 0 1 0 18 58 26 26 0 0 1-18-58z' fill='%23F4F0E8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  /* ===== MOON SHOP DESIGN TOKENS (matches storefront) ===== */
+  --lavender-50:#F7F6F3;
+  --lavender-100:#EFECE4;
+  --lavender-200:#E2DDD1;
+  --violet-400:#4A4A4A;
+  --violet-500:#262626;
+  --violet-600:#0A0A0A;
+  --violet-700:#000000;
+  --ink-900:#0A0A0A;
+  --ink-700:#3A3A3A;
+  --ink-500:#6B6B6B;
+  --ink-400:#8C8C8C;
+  --white:#FFFFFF;
+  --success:#3FAE6A;
+  --success-bg:#E7F6ED;
+  --danger:#6E1F2B;
+  --danger-bg:#F6E7EA;
+  --warning:#9A6B2E;
+  --warning-bg:#F4EDE1;
+  --info:#4A5A6B;
+  --info-bg:#E9EDF1;
+
+  --font-display:'Cormorant Garamond', 'Manrope', serif;
+  --font-body:'Inter', -apple-system, sans-serif;
+
+  --radius-sm:2px;
+  --radius-md:4px;
+  --radius-lg:6px;
+  --shadow-sm:0 1px 3px rgba(10,10,10,.06);
+  --shadow-md:0 8px 24px rgba(10,10,10,.1);
+  --shadow-lg:0 20px 50px rgba(10,10,10,.16);
+  --ease:cubic-bezier(.22,.68,0,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;}
+html,body{
+  background:var(--lavender-50);
+  color:var(--ink-900);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block;}
+button{font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+a{color:inherit;}
+::selection{background:var(--violet-200);}
+
+/* ============================================================
+   AUTH SCREEN
+   ============================================================ */
+.auth-screen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse 900px 600px at 15% -10%, var(--lavender-200) 0%, transparent 60%),
+    radial-gradient(ellipse 700px 500px at 110% 110%, var(--violet-200,#E2D8F5) 0%, transparent 55%),
+    var(--lavender-50);
+}
+.auth-orb{
+  position:absolute;
+  border-radius:50%;
+  filter:blur(60px);
+  opacity:.5;
+  pointer-events:none;
+}
+.auth-orb-1{width:380px;height:380px;background:var(--violet-400);top:-120px;left:-100px;animation:orbFloat 12s ease-in-out infinite;}
+.auth-orb-2{width:280px;height:280px;background:#F0A8C4;bottom:-80px;right:-60px;animation:orbFloat 14s ease-in-out infinite reverse;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}50%{transform:translate(20px,-24px);}}
+@media (prefers-reduced-motion:reduce){.auth-orb{animation:none;}}
+
+.auth-card{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:400px;
+  background:var(--white);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);
+  padding:44px 36px 36px;
+}
+.auth-mark{
+  width:52px;height:52px;border-radius:14px;
+  background:linear-gradient(135deg, var(--violet-500), var(--violet-700));
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;
+  box-shadow:0 8px 20px rgba(109,79,194,.35);
+}
+.auth-mark svg{color:var(--white);}
+.auth-title{
+  font-family:var(--font-display);
+  font-size:22px;font-weight:700;
+  text-align:center;color:var(--ink-900);
+  letter-spacing:-.01em;
+  margin-bottom:4px;
+}
+.auth-sub{
+  text-align:center;color:var(--ink-500);font-size:13.5px;margin-bottom:30px;
+}
+.field-label{
+  display:block;font-size:12.5px;font-weight:600;color:var(--ink-700);
+  margin-bottom:8px;letter-spacing:.01em;
+}
+.field-input-wrap{position:relative;margin-bottom:8px;}
+.field-input{
+  width:100%;padding:13px 44px 13px 16px;
+  border:1.5px solid var(--lavender-200);border-radius:var(--radius-sm);
+  font-size:14.5px;color:var(--ink-900);background:var(--lavender-50);
+  transition:border-color .15s var(--ease), background .15s var(--ease);
+}
+.field-input:focus{outline:none;border-color:var(--violet-500);background:var(--white);}
+.field-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--ink-400);cursor:pointer;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;
+}
+.field-toggle:hover{background:var(--lavender-100);color:var(--ink-700);}
+.field-error{
+  font-size:12.5px;color:var(--danger);margin:6px 0 0;min-height:0;
+  display:none;
+}
+.field-error.show{display:block;}
+
+.auth-submit{
+  width:100%;padding:14px;margin-top:18px;
+  background:linear-gradient(135deg, var(--violet-500), var(--violet-600));
+  color:var(--white);border:none;border-radius:var(--radius-sm);
+  font-size:14.5px;font-weight:700;letter-spacing:.01em;cursor:pointer;
+  transition:transform .15s var(--ease), box-shadow .15s var(--ease), opacity .15s;
+  box-shadow:0 6px 18px rgba(109,79,194,.3);
+}
+.auth-submit:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(109,79,194,.38);}
+.auth-submit:active{transform:translateY(0);}
+.auth-submit:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.auth-submit .spinner{display:none;}
+.auth-submit.loading .spinner{display:inline-block;}
+.auth-submit.loading .btn-label{opacity:.7;}
+
+.spinner{
+  width:15px;height:15px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.4);border-top-color:var(--white);
+  animation:spin .7s linear infinite;margin-right:8px;vertical-align:-3px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.auth-footer-note{
+  text-align:center;margin-top:22px;font-size:12px;color:var(--ink-400);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+.app-shell{display:none;min-height:100vh;}
+.app-shell.active{display:flex;}
+
+.sidebar{
+  width:248px;flex:none;
+  background:var(--white);
+  border-right:1px solid var(--lavender-200);
+  display:flex;flex-direction:column;
+  padding:20px 14px;
+  position:sticky;top:0;height:100vh;
+}
+.sidebar-brand{
+  display:flex;align-items:center;gap:10px;padding:8px 10px 22px;
+}
+.sidebar-brand-mark{
+  width:34px;height:34px;border-radius:9px;flex:none;
+  background:linear-gradient(135deg, var(--violet-500), var(--violet-700));
+  display:flex;align-items:center;justify-content:center;color:var(--white);
+}
+.sidebar-brand-text{font-family:var(--font-display);font-size:14px;font-weight:700;line-height:1.2;}
+.sidebar-brand-text span{display:block;font-family:var(--font-body);font-weight:600;font-size:10.5px;color:var(--ink-400);letter-spacing:.06em;}
+
+.nav-group{margin-bottom:6px;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:var(--radius-sm);
+  color:var(--ink-500);font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:background .15s, color .15s;margin-bottom:2px;
+  border:none;background:none;width:100%;text-align:left;
+}
+.nav-item svg{flex:none;opacity:.85;}
+.nav-item:hover{background:var(--lavender-100);color:var(--ink-900);}
+.nav-item.active{background:var(--violet-600);color:var(--white);}
+.nav-item.active svg{opacity:1;}
+.nav-item .count-pill{
+  margin-left:auto;background:var(--lavender-100);color:var(--ink-500);
+  font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;
+}
+.nav-item.active .count-pill{background:rgba(255,255,255,.25);color:var(--white);}
+
+.sidebar-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--lavender-100);}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;}
+.sidebar-user-avatar{
+  width:32px;height:32px;border-radius:50%;background:var(--lavender-200);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--violet-700);
+  flex:none;
+}
+.sidebar-user-name{font-size:12.5px;font-weight:700;color:var(--ink-900);}
+.sidebar-user-role{font-size:11px;color:var(--ink-400);}
+.logout-btn{
+  display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;
+  background:none;border:none;border-radius:var(--radius-sm);color:var(--ink-500);
+  font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s;
+}
+.logout-btn:hover{background:var(--danger-bg);color:var(--danger);}
+
+.main-area{flex:1;min-width:0;display:flex;flex-direction:column;}
+
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 32px;background:var(--white);border-bottom:1px solid var(--lavender-200);
+  position:sticky;top:0;z-index:20;
+}
+.topbar-title{font-family:var(--font-display);font-size:19px;font-weight:700;}
+.topbar-sub{font-size:12.5px;color:var(--ink-400);margin-top:2px;}
+.mobile-menu-btn{display:none;background:none;border:1.5px solid var(--lavender-200);border-radius:var(--radius-sm);width:38px;height:38px;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-700);}
+
+.view-content{padding:28px 32px 60px;max-width:1280px;}
+
+/* Loading gate before we know auth state */
+.boot-gate{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--lavender-50);
+}
+.boot-gate .spinner{width:22px;height:22px;border-color:rgba(109,79,194,.25);border-top-color:var(--violet-600);}
+
+/* ============================================================
+   DASHBOARD CARDS
+   ============================================================ */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+.stat-card{
+  background:var(--white);border-radius:var(--radius-md);padding:20px;
+  border:1px solid var(--lavender-200);box-shadow:var(--shadow-sm);
+}
+.stat-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.stat-icon{
+  width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+}
+.stat-icon.violet{background:var(--lavender-100);color:var(--violet-600);}
+.stat-icon.success{background:var(--success-bg);color:var(--success);}
+.stat-icon.warning{background:var(--warning-bg);color:var(--warning);}
+.stat-icon.info{background:var(--info-bg);color:var(--info);}
+.stat-value{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--ink-900);}
+.stat-label{font-size:12.5px;color:var(--ink-500);margin-top:3px;}
+
+.panel{
+  background:var(--white);border-radius:var(--radius-md);border:1px solid var(--lavender-200);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+.panel-head{padding:18px 22px;border-bottom:1px solid var(--lavender-100);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-family:var(--font-display);font-size:15px;font-weight:700;}
+
+/* ============================================================
+   TOOLBAR / SEARCH / FILTERS
+   ============================================================ */
+.view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+.toolbar-left{display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;}
+.search-input-wrap{position:relative;min-width:240px;}
+.search-input-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-400);}
+.search-input{
+  width:100%;padding:10px 14px 10px 38px;border:1.5px solid var(--lavender-200);border-radius:var(--radius-sm);
+  font-size:13.5px;background:var(--white);color:var(--ink-900);
+}
+.search-input:focus{outline:none;border-color:var(--violet-500);}
+.filter-select{
+  padding:10px 14px;border:1.5px solid var(--lavender-200);border-radius:var(--radius-sm);
+  font-size:13px;font-weight:600;color:var(--ink-700);background:var(--white);cursor:pointer;
+}
+
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:var(--radius-sm);
+  font-size:13.5px;font-weight:700;cursor:pointer;border:none;transition:transform .15s var(--ease), box-shadow .15s, opacity .15s, background .15s;
+  white-space:nowrap;
+}
+.btn-primary{background:linear-gradient(135deg, var(--violet-500), var(--violet-600));color:var(--white);box-shadow:0 4px 14px rgba(109,79,194,.28);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(109,79,194,.34);}
+.btn-secondary{background:var(--lavender-100);color:var(--ink-700);}
+.btn-secondary:hover{background:var(--lavender-200);}
+.btn-danger-ghost{background:var(--danger-bg);color:var(--danger);}
+.btn-danger-ghost:hover{background:#F8D2DE;}
+.btn-sm{padding:7px 13px;font-size:12.5px;}
+.btn-icon{width:36px;height:36px;padding:0;justify-content:center;border-radius:var(--radius-sm);}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+
+/* ============================================================
+   DATA TABLE
+   ============================================================ */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{
+  text-align:left;padding:12px 20px;font-size:11px;font-weight:700;color:var(--ink-400);
+  text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--lavender-100);
+  background:var(--lavender-50);
+}
+.data-table td{padding:14px 20px;font-size:13.5px;border-bottom:1px solid var(--lavender-100);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:var(--lavender-50);}
+
+.table-thumb{
+  width:42px;height:52px;border-radius:6px;object-fit:cover;background:var(--lavender-100);flex:none;
+}
+.table-name-cell{display:flex;align-items:center;gap:12px;}
+.table-name-main{font-weight:700;color:var(--ink-900);}
+.table-name-sub{font-size:11.5px;color:var(--ink-400);margin-top:1px;}
+
+.badge-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+}
+.badge-new{background:var(--info-bg);color:var(--info);}
+.badge-sale{background:var(--danger-bg);color:var(--danger);}
+.badge-preorder{background:var(--warning-bg);color:var(--warning);}
+.badge-popular{background:#F3E9FB;color:var(--violet-600);}
+.badge-inactive{background:#EEEBF4;color:var(--ink-400);}
+.badge-active{background:var(--success-bg);color:var(--success);}
+.badge-row{display:flex;gap:6px;flex-wrap:wrap;}
+
+.price-cell{font-weight:700;color:var(--ink-900);}
+.price-old{font-size:11.5px;color:var(--ink-400);text-decoration:line-through;margin-left:6px;font-weight:500;}
+.stock-cell{font-weight:600;}
+.stock-low{color:var(--warning);}
+.stock-out{color:var(--danger);}
+
+.row-actions{display:flex;gap:6px;justify-content:flex-end;}
+.action-btn{
+  width:32px;height:32px;border-radius:8px;border:none;background:var(--lavender-100);color:var(--ink-500);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s;
+}
+.action-btn:hover{background:var(--lavender-200);color:var(--ink-900);}
+.action-btn.danger:hover{background:var(--danger-bg);color:var(--danger);}
+
+.status-toggle{
+  display:inline-flex;align-items:center;width:38px;height:22px;border-radius:20px;background:var(--lavender-200);
+  cursor:pointer;padding:2px;transition:background .2s;border:none;
+}
+.status-toggle.on{background:var(--success);}
+.status-toggle-knob{width:18px;height:18px;border-radius:50%;background:var(--white);transition:transform .2s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.status-toggle.on .status-toggle-knob{transform:translateX(16px);}
+
+.empty-row{padding:64px 20px;text-align:center;color:var(--ink-400);}
+.empty-row-icon{margin-bottom:14px;opacity:.5;}
+.empty-row-title{font-weight:700;color:var(--ink-700);margin-bottom:4px;font-size:14px;}
+.empty-row-sub{font-size:13px;}
+
+.skeleton-row td{padding:16px 20px;}
+.skeleton-bar{height:14px;border-radius:4px;background:linear-gradient(90deg, var(--lavender-100) 25%, var(--lavender-200) 50%, var(--lavender-100) 75%);background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+.pagination-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--lavender-100);}
+.pagination-info{font-size:12.5px;color:var(--ink-400);}
+.pagination-controls{display:flex;gap:6px;}
+
+/* card grid for categories */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.entity-card{
+  background:var(--white);border:1px solid var(--lavender-200);border-radius:var(--radius-md);
+  overflow:hidden;box-shadow:var(--shadow-sm);transition:box-shadow .2s, transform .2s;
+}
+.entity-card:hover{box-shadow:var(--shadow-md);}
+.entity-card-media{position:relative;aspect-ratio:16/10;background:var(--lavender-100);overflow:hidden;}
+.entity-card-media img{width:100%;height:100%;object-fit:cover;}
+.entity-card-media-empty{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink-400);
+}
+.entity-card-body{padding:14px 16px;}
+.entity-card-name{font-weight:700;font-size:14.5px;margin-bottom:2px;}
+.entity-card-meta{font-size:12px;color:var(--ink-400);margin-bottom:12px;}
+.entity-card-actions{display:flex;gap:8px;}
+.entity-card-actions .btn{flex:1;justify-content:center;}
+.entity-card-inactive{opacity:.55;}
+.entity-card-status-tag{
+  position:absolute;top:10px;left:10px;background:rgba(36,27,58,.7);color:var(--white);
+  font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;backdrop-filter:blur(4px);
+}
+
+/* ============================================================
+   MODALS / DRAWERS (forms)
+   ============================================================ */
+.modal-scrim{
+  position:fixed;inset:0;z-index:1000;background:rgba(36,27,58,.4);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .25s var(--ease);
+}
+.modal-scrim.open{opacity:1;pointer-events:auto;}
+.modal-panel{
+  position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);z-index:1001;background:var(--white);
+  box-shadow:-16px 0 50px rgba(36,27,58,.15);
+  transform:translateX(100%);transition:transform .32s var(--ease);
+  display:flex;flex-direction:column;
+}
+.modal-panel.open{transform:translateX(0);}
+.modal-panel-head{
+  padding:22px 26px;border-bottom:1px solid var(--lavender-100);display:flex;align-items:center;justify-content:space-between;
+  flex:none;
+}
+.modal-panel-title{font-family:var(--font-display);font-size:17px;font-weight:700;}
+.modal-panel-close{
+  width:34px;height:34px;border-radius:50%;border:none;background:var(--lavender-100);color:var(--ink-500);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.modal-panel-close:hover{background:var(--lavender-200);}
+.modal-panel-body{flex:1;overflow-y:auto;padding:24px 26px;}
+.modal-panel-foot{padding:18px 26px;border-top:1px solid var(--lavender-100);display:flex;gap:10px;flex:none;}
+.modal-panel-foot .btn{flex:1;justify-content:center;}
+
+/* small centered dialog (confirm delete etc) */
+.confirm-scrim{
+  position:fixed;inset:0;z-index:1100;background:rgba(36,27,58,.45);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.confirm-scrim.open{opacity:1;pointer-events:auto;}
+.confirm-box{
+  background:var(--white);border-radius:var(--radius-md);padding:26px;max-width:380px;width:100%;
+  box-shadow:var(--shadow-lg);transform:scale(.96);transition:transform .2s var(--ease);
+}
+.confirm-scrim.open .confirm-box{transform:scale(1);}
+.confirm-icon{width:44px;height:44px;border-radius:12px;background:var(--danger-bg);color:var(--danger);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.confirm-title{font-weight:700;font-size:15.5px;margin-bottom:6px;}
+.confirm-body{font-size:13.5px;color:var(--ink-500);margin-bottom:20px;line-height:1.5;}
+.confirm-actions{display:flex;gap:10px;}
+.confirm-actions .btn{flex:1;justify-content:center;}
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+.form-section{margin-bottom:24px;}
+.form-section-title{font-size:11.5px;font-weight:700;color:var(--ink-400);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;}
+.form-row{margin-bottom:16px;}
+.form-row-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-700);margin-bottom:7px;}
+.form-hint{font-size:11.5px;color:var(--ink-400);margin-top:5px;}
+.form-input,.form-textarea,.form-select{
+  width:100%;padding:11px 13px;border:1.5px solid var(--lavender-200);border-radius:var(--radius-sm);
+  font-size:13.5px;color:var(--ink-900);background:var(--lavender-50);
+  transition:border-color .15s, background .15s;
+}
+.form-input:focus,.form-textarea:focus,.form-select:focus{outline:none;border-color:var(--violet-500);background:var(--white);}
+.form-textarea{resize:vertical;min-height:80px;}
+.form-select{cursor:pointer;background:var(--lavender-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236F6288' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;appearance:none;padding-right:38px;}
+.form-error{font-size:12px;color:var(--danger);margin-top:6px;display:none;}
+.form-row.error .form-input,.form-row.error .form-textarea,.form-row.error .form-select{border-color:var(--danger);}
+.form-row.error .form-error{display:block;}
+
+.slug-preview{font-size:11.5px;color:var(--ink-400);margin-top:6px;font-family:monospace;}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--lavender-100);}
+.toggle-row:last-child{border-bottom:none;}
+.toggle-row-label{font-size:13.5px;font-weight:600;color:var(--ink-900);}
+.toggle-row-hint{font-size:11.5px;color:var(--ink-400);margin-top:2px;}
+
+/* image manager */
+.image-manager{display:flex;flex-wrap:wrap;gap:10px;}
+.image-tile{
+  position:relative;width:84px;height:104px;border-radius:8px;overflow:hidden;background:var(--lavender-100);
+  border:2px solid transparent;
+}
+.image-tile img{width:100%;height:100%;object-fit:cover;}
+.image-tile.is-primary{border-color:var(--violet-500);}
+.image-tile-primary-tag{
+  position:absolute;top:4px;left:4px;background:var(--violet-600);color:var(--white);font-size:9px;font-weight:700;
+  padding:2px 6px;border-radius:10px;
+}
+.image-tile-remove{
+  position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(36,27,58,.7);
+  color:var(--white);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.image-tile-setprimary{
+  position:absolute;bottom:0;left:0;right:0;background:rgba(36,27,58,.72);color:var(--white);border:none;
+  font-size:9.5px;font-weight:700;padding:4px 0;cursor:pointer;opacity:0;transition:opacity .15s;
+}
+.image-tile:hover .image-tile-setprimary{opacity:1;}
+.image-upload-tile{
+  width:84px;height:104px;border-radius:8px;border:2px dashed var(--lavender-200);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  color:var(--ink-400);cursor:pointer;transition:border-color .15s,color .15s;background:var(--lavender-50);
+}
+.image-upload-tile:hover{border-color:var(--violet-400);color:var(--violet-600);}
+.image-upload-tile span{font-size:10px;font-weight:700;}
+.image-upload-tile.uploading{pointer-events:none;}
+
+/* variants manager */
+.variant-row{display:grid;grid-template-columns:1fr 1fr 80px 100px 32px;gap:8px;align-items:center;margin-bottom:8px;}
+.variant-row input{padding:9px 11px;font-size:12.5px;}
+.variant-remove{width:32px;height:32px;border-radius:8px;border:none;background:var(--danger-bg);color:var(--danger);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.add-variant-btn{
+  display:flex;align-items:center;gap:6px;padding:9px 14px;background:none;border:1.5px dashed var(--lavender-200);
+  border-radius:var(--radius-sm);color:var(--violet-600);font-size:12.5px;font-weight:700;cursor:pointer;width:100%;justify-content:center;
+}
+.add-variant-btn:hover{border-color:var(--violet-400);background:var(--lavender-50);}
+
+/* order detail */
+.order-detail-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;}
+.order-status-select{padding:9px 30px 9px 12px;}
+.order-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.order-info-item{background:var(--lavender-50);padding:12px 14px;border-radius:var(--radius-sm);}
+.order-info-label{font-size:10.5px;color:var(--ink-400);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.order-info-value{font-size:13.5px;font-weight:600;color:var(--ink-900);}
+.order-item-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--lavender-100);font-size:13px;}
+.order-item-row:last-child{border-bottom:none;}
+.order-total-row{display:flex;justify-content:space-between;padding-top:12px;margin-top:8px;border-top:2px solid var(--lavender-200);font-weight:700;font-size:15px;}
+
+/* ============================================================
+   TOASTS
+   ============================================================ */
+#toastStack{
+  position:fixed;bottom:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:10px;
+  align-items:flex-end;
+}
+.toast{
+  background:var(--ink-900);color:var(--white);padding:13px 18px;border-radius:var(--radius-sm);
+  font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;
+  min-width:220px;max-width:360px;
+  opacity:0;transform:translateX(20px);animation:toastIn .3s var(--ease) forwards;
+}
+.toast.success{background:var(--success);}
+.toast.error{background:var(--danger);}
+.toast.out{animation:toastOut .25s var(--ease) forwards;}
+@keyframes toastIn{to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateX(20px);}}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:980px){
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:500;transform:translateX(-100%);transition:transform .28s var(--ease);box-shadow:var(--shadow-lg);}
+  .sidebar.open{transform:translateX(0);}
+  .mobile-menu-btn{display:flex;}
+  .view-content{padding:22px 18px 50px;}
+  .topbar{padding:16px 18px;}
+  .modal-panel{width:100vw;}
+  .form-row-grid2{grid-template-columns:1fr;}
+  .order-info-grid{grid-template-columns:1fr;}
+  .variant-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;}
+}
+@media (max-width:640px){
+  .data-table thead{display:none;}
+  .data-table, .data-table tbody, .data-table tr, .data-table td{display:block;width:100%;}
+  .data-table tr{padding:14px 16px;border-bottom:1px solid var(--lavender-100);}
+  .data-table td{padding:4px 0;border-bottom:none;}
+  .row-actions{justify-content:flex-start;margin-top:8px;}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT GATE: shown briefly while we check if a session already exists -->
+<div class="boot-gate" id="bootGate">
+  <div class="spinner"></div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div class="auth-screen" id="authScreen" style="display:none;">
+  <div class="auth-orb auth-orb-1"></div>
+  <div class="auth-orb auth-orb-2"></div>
+  <div class="auth-card">
+    <div class="auth-mark">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    </div>
+    <h1 class="auth-title">Админ-панель</h1>
+    <p class="auth-sub">MOON SHOP · управление каталогом</p>
+
+    <form id="authForm" novalidate>
+      <label class="field-label" for="authPassword">Пароль</label>
+      <div class="field-input-wrap">
+        <input type="password" id="authPassword" class="field-input" placeholder="••••••••" autocomplete="current-password">
+        <button type="button" class="field-toggle" id="authPasswordToggle" aria-label="Показать пароль" tabindex="-1">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <p class="field-error" id="authError">Неверный пароль. Попробуйте ещё раз.</p>
+
+      <button type="submit" class="auth-submit" id="authSubmit">
+        <span class="spinner"></span><span class="btn-label">Войти</span>
+      </button>
+    </form>
+
+    <div class="auth-footer-note">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Защищено Supabase Auth
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-mark">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.6L22 9.6l-5 4.9 1.2 7-6.2-3.4L5.8 21.5 7 14.5l-5-4.9 7.1-1z"/></svg>
+      </div>
+      <div class="sidebar-brand-text">MOON SHOP<span>АДМИН-ПАНЕЛЬ</span></div>
+    </div>
+
+    <nav class="nav-group" id="navGroup">
+      <button class="nav-item active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Обзор
+      </button>
+      <button class="nav-item" data-view="products">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L12 3 4 7l8 4 8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg>
+        Товары
+        <span class="count-pill" id="navProductsCount">0</span>
+      </button>
+      <button class="nav-item" data-view="categories">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+        Категории
+        <span class="count-pill" id="navCategoriesCount">0</span>
+      </button>
+      <button class="nav-item" data-view="orders">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12.5a1 1 0 0 1-1 .9H8a1 1 0 0 1-1-.9L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        Заказы
+        <span class="count-pill" id="navOrdersCount">0</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar">A</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarUserName">Admin</div>
+          <div class="sidebar-user-role">Администратор</div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Выйти
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="topbarTitle">Обзор</div>
+        <div class="topbar-sub" id="topbarSub">Общая статистика магазина</div>
+      </div>
+      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Меню">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      </button>
+    </header>
+
+    <div class="view-content" id="viewContent">
+      <!-- view content injected here -->
+    </div>
+  </div>
+</div>
+
+<div id="toastStack"></div>
+
+<script>
+/* ============================================================
+   MOON SHOP ADMIN — APP
+   ============================================================ */
+(function(){
+"use strict";
+
+/* ---------------- SUPABASE CONFIG ---------------- */
+// Public URL + publishable (anon) key — safe to expose in frontend code.
+// Never put a service_role key here.
+const SUPABASE_URL = "https://tgsfqozsrppsjmkvfxxo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_zgTlysb3_hfZfus9NdbyBA_ln1bqfZi";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// The admin logs in with a password only. Behind the scenes we pair that
+// password with your actual Supabase Auth account email so the RLS
+// policies (built on auth.uid()) work exactly as designed. This email is
+// never shown in the UI — the login screen only asks for a password.
+const ADMIN_LOGIN_EMAIL = "xidayatovasadbek725@gmail.com";
+
+/* ---------------- DOM ---------------- */
+const $ = (sel, ctx) => (ctx||document).querySelector(sel);
+const $$ = (sel, ctx) => Array.from((ctx||document).querySelectorAll(sel));
+
+const dom = {
+  bootGate: $("#bootGate"),
+  authScreen: $("#authScreen"),
+  authForm: $("#authForm"),
+  authPassword: $("#authPassword"),
+  authPasswordToggle: $("#authPasswordToggle"),
+  authError: $("#authError"),
+  authSubmit: $("#authSubmit"),
+  appShell: $("#appShell"),
+  sidebar: $("#sidebar"),
+  navGroup: $("#navGroup"),
+  logoutBtn: $("#logoutBtn"),
+  sidebarUserName: $("#sidebarUserName"),
+  topbarTitle: $("#topbarTitle"),
+  topbarSub: $("#topbarSub"),
+  mobileMenuBtn: $("#mobileMenuBtn"),
+  viewContent: $("#viewContent"),
+  toastStack: $("#toastStack")
+};
+
+/* ---------------- STATE ---------------- */
+const STATE = {
+  session: null,
+  view: "dashboard",
+  categories: [],
+  products: [],
+  orders: [],
+  productSearch: "",
+  productCategoryFilter: "all",
+  ordersStatusFilter: "all"
+};
+
+const CURRENCY = "UZS";
+
+function fmtMoney(n){
+  if(n === null || n === undefined) return "—";
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + CURRENCY;
+}
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString("ru-RU", {day:"2-digit", month:"short", year:"numeric"}) + " · " +
+         d.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+}
+function slugify(str){
+  return (str||"").toLowerCase().trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+function escapeHtml(str){
+  const div = document.createElement("div");
+  div.textContent = str == null ? "" : String(str);
+  return div.innerHTML;
+}
+
+/* ---------------- TOASTS ---------------- */
+function toast(msg, type){
+  const el = document.createElement("div");
+  el.className = "toast" + (type ? " " + type : "");
+  el.textContent = msg;
+  dom.toastStack.appendChild(el);
+  setTimeout(()=>{
+    el.classList.add("out");
+    setTimeout(()=>el.remove(), 260);
+  }, 3200);
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+let authPasswordVisible = false;
+dom.authPasswordToggle.addEventListener("click", ()=>{
+  authPasswordVisible = !authPasswordVisible;
+  dom.authPassword.type = authPasswordVisible ? "text" : "password";
+});
+
+dom.authForm.addEventListener("submit", async (e)=>{
+  e.preventDefault();
+  const password = dom.authPassword.value;
+  dom.authError.classList.remove("show");
+
+  if(!password){
+    dom.authError.textContent = "Введите пароль.";
+    dom.authError.classList.add("show");
+    return;
+  }
+
+  setAuthLoading(true);
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: ADMIN_LOGIN_EMAIL,
+    password: password
+  });
+  setAuthLoading(false);
+
+  if(error){
+    dom.authError.textContent = "Неверный пароль. Попробуйте ещё раз.";
+    dom.authError.classList.add("show");
+    dom.authPassword.value = "";
+    dom.authPassword.focus();
+    return;
+  }
+
+  await handleSignedIn(data.session);
+});
+
+function setAuthLoading(loading){
+  dom.authSubmit.disabled = loading;
+  dom.authSubmit.classList.toggle("loading", loading);
+}
+
+dom.logoutBtn.addEventListener("click", async ()=>{
+  await sb.auth.signOut();
+  STATE.session = null;
+  dom.appShell.classList.remove("active");
+  dom.authScreen.style.display = "flex";
+  dom.authPassword.value = "";
+});
+
+async function handleSignedIn(session){
+  STATE.session = session;
+
+  // Confirm this user actually has role=admin in profiles — the RLS
+  // policies enforce this server-side regardless, but we check here too
+  // so a non-admin account gets a clear message instead of a blank/broken
+  // panel.
+  const { data: profile, error: profileErr } = await sb
+    .from("profiles")
+    .select("role, display_name")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+
+  if(profileErr || !profile || profile.role !== "admin"){
+    await sb.auth.signOut();
+    dom.authError.textContent = "У этого аккаунта нет прав администратора.";
+    dom.authError.classList.add("show");
+    dom.bootGate.style.display = "none";
+    dom.authScreen.style.display = "flex";
+    return;
+  }
+
+  dom.sidebarUserName.textContent = profile.display_name || "Admin";
+  dom.bootGate.style.display = "none";
+  dom.authScreen.style.display = "none";
+  dom.appShell.classList.add("active");
+
+  await loadAllData();
+  renderView("dashboard");
+}
+
+async function checkExistingSession(){
+  const { data } = await sb.auth.getSession();
+  if(data.session){
+    await handleSignedIn(data.session);
+  } else {
+    dom.bootGate.style.display = "none";
+    dom.authScreen.style.display = "flex";
+  }
+}
+
+/* ============================================================
+   DATA LOADING
+   ============================================================ */
+async function loadAllData(){
+  const [categoriesRes, productsRes, ordersRes] = await Promise.all([
+    sb.from("categories").select("*").order("sort_order", {ascending:true}),
+    sb.from("products").select("*, product_images(*), product_variants(*)").order("created_at", {ascending:false}),
+    sb.from("orders").select("*, order_items(*)").order("created_at", {ascending:false})
+  ]);
+
+  if(categoriesRes.error) toast("Ошибка загрузки категорий: " + categoriesRes.error.message, "error");
+  if(productsRes.error) toast("Ошибка загрузки товаров: " + productsRes.error.message, "error");
+  if(ordersRes.error) toast("Ошибка загрузки заказов: " + ordersRes.error.message, "error");
+
+  STATE.categories = categoriesRes.data || [];
+  STATE.products = productsRes.data || [];
+  STATE.orders = ordersRes.data || [];
+
+  updateNavCounts();
+}
+
+async function reloadProducts(){
+  const { data, error } = await sb.from("products").select("*, product_images(*), product_variants(*)").order("created_at", {ascending:false});
+  if(error){ toast("Ошибка загрузки товаров: " + error.message, "error"); return; }
+  STATE.products = data || [];
+  updateNavCounts();
+}
+async function reloadCategories(){
+  const { data, error } = await sb.from("categories").select("*").order("sort_order", {ascending:true});
+  if(error){ toast("Ошибка загрузки категорий: " + error.message, "error"); return; }
+  STATE.categories = data || [];
+  updateNavCounts();
+}
+async function reloadOrders(){
+  const { data, error } = await sb.from("orders").select("*, order_items(*)").order("created_at", {ascending:false});
+  if(error){ toast("Ошибка загрузки заказов: " + error.message, "error"); return; }
+  STATE.orders = data || [];
+  updateNavCounts();
+}
+
+function updateNavCounts(){
+  $("#navProductsCount").textContent = STATE.products.length;
+  $("#navCategoriesCount").textContent = STATE.categories.length;
+  $("#navOrdersCount").textContent = STATE.orders.filter(o=>o.status==="pending").length;
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+const VIEW_META = {
+  dashboard:  {title:"Обзор", sub:"Общая статистика магазина"},
+  products:   {title:"Товары", sub:"Управление каталогом товаров"},
+  categories: {title:"Категории", sub:"Категории товаров"},
+  orders:     {title:"Заказы", sub:"Заказы клиентов"}
+};
+
+dom.navGroup.addEventListener("click", (e)=>{
+  const btn = e.target.closest("[data-view]");
+  if(!btn) return;
+  renderView(btn.dataset.view);
+  if(window.innerWidth <= 980){ dom.sidebar.classList.remove("open"); }
+});
+
+dom.mobileMenuBtn.addEventListener("click", ()=>{
+  dom.sidebar.classList.toggle("open");
+});
+
+function renderView(view){
+  STATE.view = view;
+  $$("[data-view]", dom.navGroup).forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  dom.topbarTitle.textContent = VIEW_META[view].title;
+  dom.topbarSub.textContent = VIEW_META[view].sub;
+
+  if(view === "dashboard") renderDashboard();
+  else if(view === "products") renderProductsView();
+  else if(view === "categories") renderCategoriesView();
+  else if(view === "orders") renderOrdersView();
+}
+
+/* ============================================================
+   DASHBOARD VIEW
+   ============================================================ */
+function renderDashboard(){
+  const totalProducts = STATE.products.length;
+  const activeProducts = STATE.products.filter(p=>p.is_active).length;
+  const lowStock = STATE.products.filter(p=>p.is_active && p.stock > 0 && p.stock <= 5).length;
+  const outOfStock = STATE.products.filter(p=>p.is_active && p.stock === 0).length;
+  const pendingOrders = STATE.orders.filter(o=>o.status==="pending").length;
+  const revenueTotal = STATE.orders
+    .filter(o=>o.status !== "cancelled")
+    .reduce((sum,o)=>sum+Number(o.total||0), 0);
+
+  const recentOrders = STATE.orders.slice(0,5);
+  const lowStockList = STATE.products.filter(p=>p.is_active && p.stock <= 5).slice(0,6);
+
+  dom.viewContent.innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon violet">${iconBox()}</div>
+        </div>
+        <div class="stat-value">${totalProducts}</div>
+        <div class="stat-label">Всего товаров · ${activeProducts} активных</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon warning">${iconWarning()}</div>
+        </div>
+        <div class="stat-value">${lowStock + outOfStock}</div>
+        <div class="stat-label">Мало на складе (${lowStock}) / нет в наличии (${outOfStock})</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon info">${iconCart()}</div>
+        </div>
+        <div class="stat-value">${pendingOrders}</div>
+        <div class="stat-label">Заказов в ожидании</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <div class="stat-icon success">${iconMoney()}</div>
+        </div>
+        <div class="stat-value" style="font-size:19px;">${fmtMoney(revenueTotal)}</div>
+        <div class="stat-label">Общая сумма заказов</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px;" class="dash-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Последние заказы</div>
+          <button class="btn btn-secondary btn-sm" id="dashViewOrders">Все заказы</button>
+        </div>
+        ${recentOrders.length ? `
+        <table class="data-table">
+          <thead><tr><th>Клиент</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr></thead>
+          <tbody>
+            ${recentOrders.map(o=>`
+              <tr style="cursor:pointer;" data-open-order="${o.id}">
+                <td>${escapeHtml(o.customer_name)}</td>
+                <td>${fmtMoney(o.total)}</td>
+                <td>${orderStatusBadge(o.status)}</td>
+                <td style="color:var(--ink-400);font-size:12px;">${fmtDate(o.created_at)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>` : emptyRow("Пока нет заказов", "Заказы клиентов появятся здесь")}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Заканчивается на складе</div>
+        </div>
+        ${lowStockList.length ? `
+        <table class="data-table">
+          <tbody>
+            ${lowStockList.map(p=>`
+              <tr>
+                <td class="table-name-cell">
+                  <img class="table-thumb" src="${primaryImage(p)}" alt="" onerror="this.style.visibility='hidden'">
+                  <div><div class="table-name-main">${escapeHtml(p.name)}</div></div>
+                </td>
+                <td class="stock-cell ${p.stock===0?'stock-out':'stock-low'}">${p.stock === 0 ? "Нет в наличии" : p.stock + " шт."}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>` : emptyRow("Всё в достатке", "Нет товаров с низким остатком")}
+      </div>
+    </div>
+  `;
+
+  $("#dashViewOrders")?.addEventListener("click", ()=>renderView("orders"));
+  $$("[data-open-order]").forEach(row=>{
+    row.addEventListener("click", ()=>openOrderDetail(row.dataset.openOrder));
+  });
+}
+
+function iconBox(){ return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7L12 3 4 7l8 4 8-4z"/><path d="M4 7v10l8 4 8-4V7"/></svg>`; }
+function iconWarning(){ return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 20h20L12 2z"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>`; }
+function iconCart(){ return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12.5a1 1 0 0 1-1 .9H8a1 1 0 0 1-1-.9L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`; }
+function iconMoney(){ return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1-1.8 3-1.8s3 .8 3 1.8-1 1.5-3 1.8-3 .8-3 1.9 1 1.8 3 1.8 3-.8 3-1.8"/></svg>`; }
+
+function emptyRow(title, sub){
+  return `<div class="empty-row">
+    <div class="empty-row-icon"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 7l2-4h14l2 4"/></svg></div>
+    <div class="empty-row-title">${title}</div>
+    <div class="empty-row-sub">${sub}</div>
+  </div>`;
+}
+
+function primaryImage(product){
+  const images = product.product_images || [];
+  const primary = images.find(i=>i.is_primary) || images[0];
+  return primary ? primary.image_url : PLACEHOLDER_IMG;
+}
+
+const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'%3E%3Crect width='100' height='130' fill='%23EFE9FA'/%3E%3Cpath d='M40 60a15 15 0 1 0 6 21 12 12 0 0 1-6-21z' fill='%23C9BBE8'/%3E%3C/svg%3E";
+
+function orderStatusBadge(status){
+  const map = {
+    pending:    {label:"Ожидает", cls:"badge-preorder"},
+    confirmed:  {label:"Подтверждён", cls:"badge-new"},
+    processing: {label:"В обработке", cls:"badge-new"},
+    shipped:    {label:"Отправлен", cls:"badge-popular"},
+    completed:  {label:"Завершён", cls:"badge-active"},
+    cancelled:  {label:"Отменён", cls:"badge-inactive"}
+  };
+  const m = map[status] || {label:status, cls:"badge-inactive"};
+  return `<span class="badge-pill ${m.cls}">${m.label}</span>`;
+}
+
+/* ============================================================
+   PRODUCTS VIEW
+   ============================================================ */
+function getFilteredProducts(){
+  let list = STATE.products.slice();
+  if(STATE.productSearch){
+    const q = STATE.productSearch.toLowerCase();
+    list = list.filter(p => p.name.toLowerCase().includes(q) || (p.slug||"").toLowerCase().includes(q));
+  }
+  if(STATE.productCategoryFilter !== "all"){
+    list = list.filter(p => p.category_id === STATE.productCategoryFilter);
+  }
+  return list;
+}
+
+function categoryName(id){ const c = STATE.categories.find(x=>x.id===id); return c ? c.name : "—"; }
+
+function renderProductsView(){
+  const list = getFilteredProducts();
+
+  dom.viewContent.innerHTML = `
+    <div class="view-toolbar">
+      <div class="toolbar-left">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
+          <input type="text" class="search-input" id="productSearchInput" placeholder="Поиск товаров…" value="${escapeHtml(STATE.productSearch)}">
+        </div>
+        <select class="filter-select" id="productCategoryFilter">
+          <option value="all">Все категории</option>
+          ${STATE.categories.map(c=>`<option value="${c.id}" ${STATE.productCategoryFilter===c.id?"selected":""}>${escapeHtml(c.name)}</option>`).join("")}
+        </select>
+      </div>
+      <button class="btn btn-primary" id="addProductBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить товар
+      </button>
+    </div>
+
+    <div class="panel">
+      ${list.length ? `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Товар</th><th>Категория</th><th>Цена</th><th>Склад</th><th>Метки</th><th>Активен</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="productsTableBody">
+          ${list.map(p=>productRowHTML(p)).join("")}
+        </tbody>
+      </table>` : emptyRow("Товаров пока нет", "Нажмите «Добавить товар», чтобы создать первый")}
+    </div>
+  `;
+
+  $("#addProductBtn").addEventListener("click", ()=>openProductForm(null));
+  $("#productSearchInput").addEventListener("input", (e)=>{
+    STATE.productSearch = e.target.value;
+    renderProductsView();
+  });
+  $("#productCategoryFilter").addEventListener("change", (e)=>{
+    STATE.productCategoryFilter = e.target.value;
+    renderProductsView();
+  });
+
+  bindProductRowEvents();
+}
+
+function productRowHTML(p){
+  const discount = p.is_sale && p.sale_price ? Math.round((1 - p.sale_price/p.price)*100) : null;
+  const badges = [];
+  if(p.is_new) badges.push(`<span class="badge-pill badge-new">NEW</span>`);
+  if(p.is_sale) badges.push(`<span class="badge-pill badge-sale">SALE</span>`);
+  if(p.is_preorder) badges.push(`<span class="badge-pill badge-preorder">PREORDER</span>`);
+  if(p.is_popular) badges.push(`<span class="badge-pill badge-popular">POPULAR</span>`);
+
+  return `
+    <tr data-product-id="${p.id}">
+      <td>
+        <div class="table-name-cell">
+          <img class="table-thumb" src="${primaryImage(p)}" alt="" onerror="this.src='${PLACEHOLDER_IMG}'">
+          <div>
+            <div class="table-name-main">${escapeHtml(p.name)}</div>
+            <div class="table-name-sub">${(p.product_images||[]).length} фото</div>
+          </div>
+        </div>
+      </td>
+      <td>${escapeHtml(categoryName(p.category_id))}</td>
+      <td class="price-cell">
+        ${p.is_sale && p.sale_price ? fmtMoney(p.sale_price) + `<span class="price-old">${fmtMoney(p.price)}</span>` : fmtMoney(p.price)}
+      </td>
+      <td class="stock-cell ${p.stock===0?'stock-out':(p.stock<=5?'stock-low':'')}">${p.stock === 0 ? "Нет" : p.stock}</td>
+      <td><div class="badge-row">${badges.join("") || "—"}</div></td>
+      <td>
+        <button class="status-toggle ${p.is_active?'on':''}" data-toggle-active="${p.id}" aria-label="Активен">
+          <span class="status-toggle-knob"></span>
+        </button>
+      </td>
+      <td>
+        <div class="row-actions">
+          <button class="action-btn" data-edit-product="${p.id}" aria-label="Редактировать">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="action-btn danger" data-delete-product="${p.id}" aria-label="Удалить">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function bindProductRowEvents(){
+  $$("[data-toggle-active]").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const id = btn.dataset.toggleActive;
+      const product = STATE.products.find(p=>p.id===id);
+      if(!product) return;
+      const newVal = !product.is_active;
+      btn.classList.toggle("on", newVal); // optimistic
+      const { error } = await sb.from("products").update({is_active:newVal}).eq("id", id);
+      if(error){
+        btn.classList.toggle("on", !newVal);
+        toast("Не удалось изменить статус: " + error.message, "error");
+        return;
+      }
+      product.is_active = newVal;
+      toast(newVal ? "Товар активирован" : "Товар скрыт", "success");
+    });
+  });
+  $$("[data-edit-product]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const product = STATE.products.find(p=>p.id===btn.dataset.editProduct);
+      openProductForm(product);
+    });
+  });
+  $$("[data-delete-product]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const product = STATE.products.find(p=>p.id===btn.dataset.deleteProduct);
+      confirmDialog({
+        title: "Удалить товар?",
+        body: `«${product.name}» будет удалён безвозвратно, включая все фото и варианты.`,
+        confirmLabel: "Удалить",
+        onConfirm: async ()=>{
+          const { error } = await sb.from("products").delete().eq("id", product.id);
+          if(error){ toast("Ошибка удаления: " + error.message, "error"); return; }
+          await reloadProducts();
+          renderProductsView();
+          toast("Товар удалён", "success");
+        }
+      });
+    });
+  });
+}
+
+/* ---------------- PRODUCT FORM (add/edit drawer) ---------------- */
+let productFormState = null; // {id, images:[], variants:[], isNew}
+
+function openProductForm(product){
+  const isNew = !product;
+  productFormState = {
+    id: product ? product.id : null,
+    images: product ? (product.product_images||[]).slice().sort((a,b)=>a.sort_order-b.sort_order) : [],
+    variants: product ? (product.product_variants||[]).slice() : [],
+    isNew
+  };
+
+  const p = product || {
+    name:"", slug:"", description:"", category_id:"",
+    price:"", sale_price:"", stock:0, badge:"",
+    is_new:false, is_sale:false, is_preorder:false, is_popular:false, is_active:true
+  };
+
+  const html = `
+  <div class="modal-scrim" id="productFormScrim"></div>
+  <div class="modal-panel" id="productFormPanel">
+    <div class="modal-panel-head">
+      <div class="modal-panel-title">${isNew ? "Новый товар" : "Редактировать товар"}</div>
+      <button class="modal-panel-close" id="productFormClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+      </button>
+    </div>
+    <div class="modal-panel-body">
+      <form id="productForm" novalidate>
+
+        <div class="form-section">
+          <div class="form-section-title">Основное</div>
+          <div class="form-row" data-field="name">
+            <label class="form-label">Название</label>
+            <input type="text" class="form-input" id="pfName" value="${escapeHtml(p.name)}" placeholder="Proof Album">
+            <div class="form-error">Введите название товара</div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">URL (slug)</label>
+            <input type="text" class="form-input" id="pfSlug" value="${escapeHtml(p.slug)}" placeholder="proof-album">
+            <div class="slug-preview" id="pfSlugPreview">Генерируется автоматически из названия</div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">Описание</label>
+            <textarea class="form-textarea" id="pfDescription" placeholder="Краткое описание товара…">${escapeHtml(p.description||"")}</textarea>
+          </div>
+          <div class="form-row" data-field="category">
+            <label class="form-label">Категория</label>
+            <select class="form-select" id="pfCategory">
+              <option value="">— Не выбрано —</option>
+              ${STATE.categories.map(c=>`<option value="${c.id}" ${p.category_id===c.id?"selected":""}>${escapeHtml(c.name)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Цена и склад</div>
+          <div class="form-row-grid2">
+            <div class="form-row" data-field="price">
+              <label class="form-label">Цена (${CURRENCY})</label>
+              <input type="number" class="form-input" id="pfPrice" value="${p.price ?? ""}" min="0" step="1000">
+              <div class="form-error">Укажите цену (0 или больше)</div>
+            </div>
+            <div class="form-row" data-field="salePrice">
+              <label class="form-label">Цена со скидкой</label>
+              <input type="number" class="form-input" id="pfSalePrice" value="${p.sale_price ?? ""}" min="0" step="1000" placeholder="необязательно">
+              <div class="form-error">Цена скидки не может быть выше обычной цены</div>
+            </div>
+          </div>
+          <div class="form-row" data-field="stock">
+            <label class="form-label">Остаток на складе</label>
+            <input type="number" class="form-input" id="pfStock" value="${p.stock ?? 0}" min="0" step="1">
+            <div class="form-error">Остаток не может быть отрицательным</div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Метки</div>
+          <div class="toggle-row">
+            <div><div class="toggle-row-label">Активен</div><div class="toggle-row-hint">Виден покупателям на сайте</div></div>
+            <button type="button" class="status-toggle ${p.is_active?'on':''}" id="pfToggleActive"><span class="status-toggle-knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-row-label">NEW</div><div class="toggle-row-hint">Новинка</div></div>
+            <button type="button" class="status-toggle ${p.is_new?'on':''}" id="pfToggleNew"><span class="status-toggle-knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-row-label">SALE</div><div class="toggle-row-hint">Со скидкой</div></div>
+            <button type="button" class="status-toggle ${p.is_sale?'on':''}" id="pfToggleSale"><span class="status-toggle-knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-row-label">PREORDER</div><div class="toggle-row-hint">Предзаказ</div></div>
+            <button type="button" class="status-toggle ${p.is_preorder?'on':''}" id="pfTogglePreorder"><span class="status-toggle-knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div><div class="toggle-row-label">POPULAR</div><div class="toggle-row-hint">Популярный товар</div></div>
+            <button type="button" class="status-toggle ${p.is_popular?'on':''}" id="pfTogglePopular"><span class="status-toggle-knob"></span></button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Фото товара</div>
+          <div class="image-manager" id="pfImageManager">
+            ${!isNew ? "" : `<p class="form-hint" style="margin:0 0 10px;">Сначала сохраните товар, затем добавьте фото.</p>`}
+          </div>
+        </div>
+
+        <div class="form-section" id="pfVariantsSection">
+          <div class="form-section-title">Варианты (версии, случайный выбор и т.д.)</div>
+          <div id="pfVariantsList"></div>
+          <button type="button" class="add-variant-btn" id="pfAddVariant">+ Добавить вариант</button>
+        </div>
+
+      </form>
+    </div>
+    <div class="modal-panel-foot">
+      <button class="btn btn-secondary" id="productFormCancel">Отмена</button>
+      <button class="btn btn-primary" id="productFormSave">${isNew ? "Создать товар" : "Сохранить изменения"}</button>
+    </div>
+  </div>
+  `;
+
+  document.body.insertAdjacentHTML("beforeend", html);
+  requestAnimationFrame(()=>{
+    $("#productFormScrim").classList.add("open");
+    $("#productFormPanel").classList.add("open");
+  });
+  document.body.style.overflow = "hidden";
+
+  // slug auto-generation
+  let slugManuallyEdited = !!p.slug && !isNew;
+  $("#pfSlug").addEventListener("input", ()=>{ slugManuallyEdited = true; });
+  $("#pfName").addEventListener("input", (e)=>{
+    if(!slugManuallyEdited){
+      $("#pfSlug").value = slugify(e.target.value);
+    }
+  });
+
+  // toggles
+  [["pfToggleActive"],["pfToggleNew"],["pfToggleSale"],["pfTogglePreorder"],["pfTogglePopular"]].forEach(([id])=>{
+    $("#"+id).addEventListener("click", (e)=> e.currentTarget.classList.toggle("on"));
+  });
+
+  renderVariantsList();
+  $("#pfAddVariant").addEventListener("click", ()=>{
+    productFormState.variants.push({_tempId: "new-"+Date.now(), name:"", value:"", stock:0, price_modifier:0, _isNew:true});
+    renderVariantsList();
+  });
+
+  if(!isNew) renderImageManager();
+
+  function closeForm(){
+    $("#productFormScrim").classList.remove("open");
+    $("#productFormPanel").classList.remove("open");
+    setTimeout(()=>{
+      $("#productFormScrim")?.remove();
+      $("#productFormPanel")?.remove();
+      document.body.style.overflow = "";
+    }, 320);
+  }
+  $("#productFormClose").addEventListener("click", closeForm);
+  $("#productFormCancel").addEventListener("click", closeForm);
+  $("#productFormScrim").addEventListener("click", closeForm);
+
+  $("#productFormSave").addEventListener("click", async ()=>{
+    await saveProductForm(productFormState.isNew, closeForm);
+  });
+}
+
+function renderVariantsList(){
+  const wrap = $("#pfVariantsList");
+  if(!wrap) return;
+  if(productFormState.variants.length === 0){
+    wrap.innerHTML = `<p class="form-hint" style="margin-bottom:10px;">Вариантов нет. Например: «Версия» → «Version A».</p>`;
+    return;
+  }
+  wrap.innerHTML = productFormState.variants.map((v,idx)=>`
+    <div class="variant-row" data-variant-idx="${idx}">
+      <input type="text" class="form-input" placeholder="Название (Версия)" value="${escapeHtml(v.name||"")}" data-vf="name">
+      <input type="text" class="form-input" placeholder="Значение (Version A)" value="${escapeHtml(v.value||"")}" data-vf="value">
+      <input type="number" class="form-input" placeholder="Склад" value="${v.stock ?? 0}" min="0" data-vf="stock">
+      <input type="number" class="form-input" placeholder="+Цена" value="${v.price_modifier ?? 0}" data-vf="price_modifier">
+      <button type="button" class="variant-remove" data-remove-variant="${idx}">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+      </button>
+    </div>
+  `).join("");
+
+  $$("[data-vf]", wrap).forEach(input=>{
+    input.addEventListener("input", (e)=>{
+      const row = e.target.closest("[data-variant-idx]");
+      const idx = Number(row.dataset.variantIdx);
+      const field = e.target.dataset.vf;
+      productFormState.variants[idx][field] = field==="stock"||field==="price_modifier" ? Number(e.target.value)||0 : e.target.value;
+    });
+  });
+  $$("[data-remove-variant]", wrap).forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      productFormState.variants.splice(Number(btn.dataset.removeVariant), 1);
+      renderVariantsList();
+    });
+  });
+}
+
+/* ---------------- IMAGE MANAGER (Supabase Storage) ---------------- */
+function renderImageManager(){
+  const wrap = $("#pfImageManager");
+  if(!wrap) return;
+  const images = productFormState.images;
+
+  wrap.innerHTML = images.map(img => `
+    <div class="image-tile ${img.is_primary?'is-primary':''}" data-image-id="${img.id}">
+      ${img.is_primary ? '<span class="image-tile-primary-tag">Главное</span>' : ''}
+      <img src="${img.image_url}" alt="" onerror="this.src='${PLACEHOLDER_IMG}'">
+      <button type="button" class="image-tile-remove" data-remove-image="${img.id}" aria-label="Удалить фото">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+      </button>
+      ${!img.is_primary ? `<button type="button" class="image-tile-setprimary" data-set-primary="${img.id}">Сделать главным</button>` : ''}
+    </div>
+  `).join("") + `
+    <label class="image-upload-tile" id="pfUploadTile">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Загрузить</span>
+      <input type="file" id="pfImageInput" accept="image/jpeg,image/jpg,image/png,image/webp" multiple style="display:none;">
+    </label>
+  `;
+
+  $("#pfImageInput").addEventListener("change", async (e)=>{
+    const files = Array.from(e.target.files || []);
+    if(files.length === 0) return;
+    await uploadProductImages(files);
+    e.target.value = "";
+  });
+
+  $$("[data-remove-image]", wrap).forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const imgId = btn.dataset.removeImage;
+      const img = productFormState.images.find(i=>i.id===imgId);
+      if(!img) return;
+      const { error } = await sb.from("product_images").delete().eq("id", imgId);
+      if(error){ toast("Ошибка удаления фото: " + error.message, "error"); return; }
+      // best-effort remove from storage too
+      if(img.storage_path){
+        await sb.storage.from("product-images").remove([img.storage_path]);
+      }
+      productFormState.images = productFormState.images.filter(i=>i.id!==imgId);
+      // if we removed the primary, promote the next one
+      if(img.is_primary && productFormState.images.length){
+        const next = productFormState.images[0];
+        await sb.from("product_images").update({is_primary:true}).eq("id", next.id);
+        next.is_primary = true;
+      }
+      renderImageManager();
+      await reloadProducts();
+      toast("Фото удалено", "success");
+    });
+  });
+
+  $$("[data-set-primary]", wrap).forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const imgId = btn.dataset.setPrimary;
+      const productId = productFormState.id;
+      // unset all, then set this one — two calls kept simple & explicit
+      const { error: err1 } = await sb.from("product_images").update({is_primary:false}).eq("product_id", productId);
+      const { error: err2 } = await sb.from("product_images").update({is_primary:true}).eq("id", imgId);
+      if(err1 || err2){ toast("Ошибка обновления фото", "error"); return; }
+      productFormState.images.forEach(i => i.is_primary = (i.id === imgId));
+      renderImageManager();
+      await reloadProducts();
+    });
+  });
+}
+
+async function uploadProductImages(files){
+  const wrap = $("#pfImageManager");
+  const productId = productFormState.id;
+  const productSlug = $("#pfSlug").value || "product";
+
+  const uploadTile = $("#pfUploadTile");
+  if(uploadTile) uploadTile.classList.add("uploading");
+
+  for(const file of files){
+    const maxSize = 5 * 1024 * 1024;
+    if(file.size > maxSize){
+      toast(`Файл «${file.name}» больше 5MB — пропущен`, "error");
+      continue;
+    }
+    const allowedTypes = ["image/jpeg","image/jpg","image/png","image/webp"];
+    if(!allowedTypes.includes(file.type)){
+      toast(`Файл «${file.name}» — неподдерживаемый формат`, "error");
+      continue;
+    }
+
+    const ext = file.name.split(".").pop().toLowerCase();
+    const safeName = `image-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+    const storagePath = `${productSlug}/${safeName}`;
+
+    const { error: uploadErr } = await sb.storage.from("product-images").upload(storagePath, file, {
+      cacheControl: "3600",
+      upsert: false
+    });
+    if(uploadErr){
+      toast(`Ошибка загрузки «${file.name}»: ${uploadErr.message}`, "error");
+      continue;
+    }
+
+    const { data: publicUrlData } = sb.storage.from("product-images").getPublicUrl(storagePath);
+    const isFirstImage = productFormState.images.length === 0;
+
+    const { data: imgRow, error: insertErr } = await sb.from("product_images").insert({
+      product_id: productId,
+      image_url: publicUrlData.publicUrl,
+      storage_path: storagePath,
+      sort_order: productFormState.images.length,
+      is_primary: isFirstImage
+    }).select().single();
+
+    if(insertErr){
+      toast(`Ошибка сохранения фото: ${insertErr.message}`, "error");
+      continue;
+    }
+
+    productFormState.images.push(imgRow);
+  }
+
+  if(uploadTile) uploadTile.classList.remove("uploading");
+  renderImageManager();
+  await reloadProducts();
+  toast("Фото загружено", "success");
+}
+
+/* ---------------- SAVE PRODUCT FORM ---------------- */
+async function saveProductForm(isNew, closeForm){
+  const fields = {
+    name: $("#pfName").value.trim(),
+    slug: $("#pfSlug").value.trim() || slugify($("#pfName").value),
+    description: $("#pfDescription").value.trim() || null,
+    category_id: $("#pfCategory").value || null,
+    price: $("#pfPrice").value,
+    sale_price: $("#pfSalePrice").value,
+    stock: $("#pfStock").value,
+    is_active: $("#pfToggleActive").classList.contains("on"),
+    is_new: $("#pfToggleNew").classList.contains("on"),
+    is_sale: $("#pfToggleSale").classList.contains("on"),
+    is_preorder: $("#pfTogglePreorder").classList.contains("on"),
+    is_popular: $("#pfTogglePopular").classList.contains("on")
+  };
+
+  // validation
+  let valid = true;
+  const clearErr = (f) => $(`[data-field="${f}"]`)?.classList.remove("error");
+  const setErr = (f) => { $(`[data-field="${f}"]`)?.classList.add("error"); valid = false; };
+  ["name","price","stock","salePrice"].forEach(clearErr);
+
+  if(!fields.name) setErr("name");
+
+  const priceNum = fields.price === "" ? NaN : Number(fields.price);
+  if(isNaN(priceNum) || priceNum < 0) setErr("price");
+
+  const stockNum = fields.stock === "" ? 0 : Number(fields.stock);
+  if(isNaN(stockNum) || stockNum < 0) setErr("stock");
+
+  let salePriceNum = null;
+  if(fields.sale_price !== ""){
+    salePriceNum = Number(fields.sale_price);
+    if(isNaN(salePriceNum) || salePriceNum < 0 || (!isNaN(priceNum) && salePriceNum > priceNum)) setErr("salePrice");
+  }
+
+  if(!valid){
+    toast("Проверьте поля формы", "error");
+    return;
+  }
+
+  const payload = {
+    name: fields.name,
+    slug: fields.slug,
+    description: fields.description,
+    category_id: fields.category_id,
+    price: priceNum,
+    sale_price: salePriceNum,
+    stock: stockNum,
+    is_active: fields.is_active,
+    is_new: fields.is_new,
+    is_sale: fields.is_sale,
+    is_preorder: fields.is_preorder,
+    is_popular: fields.is_popular
+  };
+
+  const saveBtn = $("#productFormSave");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Сохранение…";
+
+  if(isNew){
+    const { data, error } = await sb.from("products").insert(payload).select().single();
+    saveBtn.disabled = false;
+    if(error){
+      toast("Ошибка создания товара: " + error.message, "error");
+      saveBtn.textContent = "Создать товар";
+      return;
+    }
+    productFormState.id = data.id;
+    productFormState.isNew = false;
+
+    // insert variants if any were added before first save
+    if(productFormState.variants.length){
+      const variantPayload = productFormState.variants
+        .filter(v=>v.name && v.value)
+        .map(v=>({product_id: data.id, name:v.name, value:v.value, stock:v.stock||0, price_modifier:v.price_modifier||0}));
+      if(variantPayload.length){
+        await sb.from("product_variants").insert(variantPayload);
+      }
+    }
+
+    await reloadProducts();
+    renderProductsView();
+    toast("Товар создан! Теперь добавьте фото ниже.", "success");
+
+    // Instead of closing and reopening the drawer, switch it in place:
+    // update the header/button to "edit" mode and reveal the image
+    // uploader right where the "save the product first" message was.
+    $(".modal-panel-title").textContent = "Редактировать товар";
+    saveBtn.textContent = "Сохранить изменения";
+    const imageManagerWrap = $("#pfImageManager");
+    if(imageManagerWrap) imageManagerWrap.innerHTML = "";
+    renderImageManager();
+    $("#pfImageManager")?.scrollIntoView?.({behavior:"smooth", block:"center"});
+    return;
+  }
+
+  // update path
+  const { error } = await sb.from("products").update(payload).eq("id", productFormState.id);
+  saveBtn.disabled = false;
+  saveBtn.textContent = "Сохранить изменения";
+  if(error){
+    toast("Ошибка сохранения: " + error.message, "error");
+    return;
+  }
+
+  // sync variants: delete removed, update existing, insert new
+  const existingVariantIds = new Set((STATE.products.find(p=>p.id===productFormState.id)?.product_variants||[]).map(v=>v.id));
+  const currentIds = new Set(productFormState.variants.filter(v=>!v._isNew).map(v=>v.id));
+  const toDelete = [...existingVariantIds].filter(id=>!currentIds.has(id));
+
+  if(toDelete.length){
+    await sb.from("product_variants").delete().in("id", toDelete);
+  }
+  for(const v of productFormState.variants){
+    if(!v.name || !v.value) continue;
+    if(v._isNew){
+      await sb.from("product_variants").insert({
+        product_id: productFormState.id, name:v.name, value:v.value, stock:v.stock||0, price_modifier:v.price_modifier||0
+      });
+    } else {
+      await sb.from("product_variants").update({
+        name:v.name, value:v.value, stock:v.stock||0, price_modifier:v.price_modifier||0
+      }).eq("id", v.id);
+    }
+  }
+
+  await reloadProducts();
+  renderProductsView();
+  toast("Изменения сохранены", "success");
+  closeForm();
+}
+
+/* ============================================================
+   CATEGORIES VIEW
+   ============================================================ */
+function renderCategoriesView(){
+  dom.viewContent.innerHTML = `
+    <div class="view-toolbar">
+      <div class="toolbar-left"></div>
+      <button class="btn btn-primary" id="addCategoryBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Добавить категорию
+      </button>
+    </div>
+    ${STATE.categories.length ? `<div class="card-grid" id="categoriesGrid">
+      ${STATE.categories.map(c=>entityCardHTML(c, "category")).join("")}
+    </div>` : `<div class="panel">${emptyRow("Категорий пока нет", "Нажмите «Добавить категорию»")}</div>`}
+  `;
+  $("#addCategoryBtn").addEventListener("click", ()=>openEntityForm("category", null));
+  bindEntityCardEvents("category");
+}
+
+function entityCardHTML(entity, kind){
+  const productCount = STATE.products.filter(p=>p.category_id===entity.id).length;
+
+  return `
+    <div class="entity-card ${!entity.is_active?'entity-card-inactive':''}" data-entity-id="${entity.id}">
+      <div class="entity-card-media">
+        ${!entity.is_active ? '<span class="entity-card-status-tag">Скрыт</span>' : ''}
+        ${entity.image_url
+          ? `<img src="${entity.image_url}" alt="" onerror="this.parentElement.innerHTML='<div class=&quot;entity-card-media-empty&quot;>${iconBoxOutline()}</div>'">`
+          : `<div class="entity-card-media-empty">${iconBoxOutline()}</div>`}
+      </div>
+      <div class="entity-card-body">
+        <div class="entity-card-name">${escapeHtml(entity.name)}</div>
+        <div class="entity-card-meta">${productCount} товаров</div>
+        <div class="entity-card-actions">
+          <button class="btn btn-secondary btn-sm" data-edit-entity="${entity.id}">Изменить</button>
+          <button class="btn btn-danger-ghost btn-sm" data-delete-entity="${entity.id}">Удалить</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function iconBoxOutline(){ return `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7L12 3 4 7l8 4 8-4z"/><path d="M4 7v10l8 4 8-4V7"/></svg>`; }
+
+function bindEntityCardEvents(kind){
+  const table = STATE.categories;
+  $$("[data-edit-entity]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const entity = table.find(e=>e.id===btn.dataset.editEntity);
+      openEntityForm(kind, entity);
+    });
+  });
+  $$("[data-delete-entity]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const entity = table.find(e=>e.id===btn.dataset.deleteEntity);
+      const productCount = STATE.products.filter(p=>p.category_id===entity.id).length;
+      confirmDialog({
+        title: `Удалить категорию?`,
+        body: productCount > 0
+          ? `«${entity.name}» используется в ${productCount} товарах. Удаление уберёт связь с этой категорией, но сами товары не удалятся.`
+          : `«${entity.name}» будет удалён безвозвратно.`,
+        confirmLabel: "Удалить",
+        onConfirm: async ()=>{
+          const { error } = await sb.from("categories").delete().eq("id", entity.id);
+          if(error){ toast("Ошибка удаления: " + error.message, "error"); return; }
+          await reloadCategories(); renderCategoriesView();
+          await reloadProducts();
+          toast("Удалено", "success");
+        }
+      });
+    });
+  });
+}
+
+/* ---------------- ENTITY FORM (category) ---------------- */
+let entityFormState = null;
+
+function openEntityForm(kind, entity){
+  const isNew = !entity;
+  entityFormState = { id: entity ? entity.id : null, kind, imageUrl: entity ? entity.image_url : null, storagePath: entity ? entity.storage_path : null };
+  const e = entity || { name:"", slug:"", description:"", is_active:true, sort_order: STATE.categories.length };
+  const label = "категорию";
+  const table_name = "categories";
+
+  const html = `
+  <div class="modal-scrim" id="entityFormScrim"></div>
+  <div class="modal-panel" id="entityFormPanel" style="width:min(440px,100vw);">
+    <div class="modal-panel-head">
+      <div class="modal-panel-title">${isNew ? `Новый ${label}` : `Изменить ${label}`}</div>
+      <button class="modal-panel-close" id="entityFormClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+      </button>
+    </div>
+    <div class="modal-panel-body">
+      <form id="entityForm" novalidate>
+        <div class="form-row" data-field="name">
+          <label class="form-label">Название</label>
+          <input type="text" class="form-input" id="efName" value="${escapeHtml(e.name)}" placeholder="Albums">
+          <div class="form-error">Введите название</div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">URL (slug)</label>
+          <input type="text" class="form-input" id="efSlug" value="${escapeHtml(e.slug||'')}" placeholder="albums">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Описание</label>
+          <textarea class="form-textarea" id="efDescription">${escapeHtml(e.description||"")}</textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Изображение</label>
+          <div class="image-manager" id="efImageManager">
+            ${e.image_url ? `
+              <div class="image-tile is-primary">
+                <img src="${e.image_url}" alt="" onerror="this.src='${PLACEHOLDER_IMG}'">
+                <button type="button" class="image-tile-remove" id="efRemoveImage">
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+                </button>
+              </div>` : `
+              <label class="image-upload-tile" id="efUploadTile">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Загрузить</span>
+                <input type="file" id="efImageInput" accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none;">
+              </label>`}
+          </div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-row-label">Активен</div><div class="toggle-row-hint">Виден на сайте</div></div>
+          <button type="button" class="status-toggle ${e.is_active?'on':''}" id="efToggleActive"><span class="status-toggle-knob"></span></button>
+        </div>
+        <div class="form-row" style="margin-top:14px;">
+          <label class="form-label">Порядок сортировки</label>
+          <input type="number" class="form-input" id="efSortOrder" value="${e.sort_order ?? 0}" min="0">
+        </div>
+      </form>
+    </div>
+    <div class="modal-panel-foot">
+      <button class="btn btn-secondary" id="entityFormCancel">Отмена</button>
+      <button class="btn btn-primary" id="entityFormSave">${isNew ? "Создать" : "Сохранить"}</button>
+    </div>
+  </div>
+  `;
+
+  document.body.insertAdjacentHTML("beforeend", html);
+  requestAnimationFrame(()=>{
+    $("#entityFormScrim").classList.add("open");
+    $("#entityFormPanel").classList.add("open");
+  });
+  document.body.style.overflow = "hidden";
+
+  let slugManuallyEdited = !!e.slug && !isNew;
+  $("#efSlug").addEventListener("input", ()=>{ slugManuallyEdited = true; });
+  $("#efName").addEventListener("input", (ev)=>{
+    if(!slugManuallyEdited) $("#efSlug").value = slugify(ev.target.value);
+  });
+  $("#efToggleActive").addEventListener("click", (ev)=>ev.currentTarget.classList.toggle("on"));
+
+  bindEntityImageUpload(kind);
+
+  function closeForm(){
+    $("#entityFormScrim").classList.remove("open");
+    $("#entityFormPanel").classList.remove("open");
+    setTimeout(()=>{
+      $("#entityFormScrim")?.remove();
+      $("#entityFormPanel")?.remove();
+      document.body.style.overflow = "";
+    }, 320);
+  }
+  $("#entityFormClose").addEventListener("click", closeForm);
+  $("#entityFormCancel").addEventListener("click", closeForm);
+  $("#entityFormScrim").addEventListener("click", closeForm);
+
+  $("#entityFormSave").addEventListener("click", async ()=>{
+    const name = $("#efName").value.trim();
+    $(`[data-field="name"]`).classList.toggle("error", !name);
+    if(!name){ toast("Введите название", "error"); return; }
+
+    const payload = {
+      name,
+      slug: $("#efSlug").value.trim() || slugify(name),
+      description: $("#efDescription").value.trim() || null,
+      image_url: entityFormState.imageUrl,
+      is_active: $("#efToggleActive").classList.contains("on"),
+      sort_order: Number($("#efSortOrder").value) || 0
+    };
+
+    const saveBtn = $("#entityFormSave");
+    saveBtn.disabled = true;
+
+    if(isNew){
+      const { error } = await sb.from(table_name).insert(payload);
+      saveBtn.disabled = false;
+      if(error){ toast("Ошибка создания: " + error.message, "error"); return; }
+      toast(`Категория создана`, "success");
+    } else {
+      const { error } = await sb.from(table_name).update(payload).eq("id", entityFormState.id);
+      saveBtn.disabled = false;
+      if(error){ toast("Ошибка сохранения: " + error.message, "error"); return; }
+      toast("Изменения сохранены", "success");
+    }
+
+    await reloadCategories(); renderCategoriesView();
+    closeForm();
+  });
+}
+
+function bindEntityImageUpload(kind){
+  const input = $("#efImageInput");
+  if(input){
+    input.addEventListener("change", async (e)=>{
+      const file = e.target.files[0];
+      if(!file) return;
+      if(file.size > 5*1024*1024){ toast("Файл больше 5MB", "error"); return; }
+      const allowed = ["image/jpeg","image/jpg","image/png","image/webp"];
+      if(!allowed.includes(file.type)){ toast("Неподдерживаемый формат", "error"); return; }
+
+      const ext = file.name.split(".").pop().toLowerCase();
+      const safeName = `categories-${Date.now()}.${ext}`;
+      const storagePath = `_categories/${safeName}`;
+
+      const { error: uploadErr } = await sb.storage.from("product-images").upload(storagePath, file, {upsert:false});
+      if(uploadErr){ toast("Ошибка загрузки: " + uploadErr.message, "error"); return; }
+
+      const { data: urlData } = sb.storage.from("product-images").getPublicUrl(storagePath);
+      entityFormState.imageUrl = urlData.publicUrl;
+      entityFormState.storagePath = storagePath;
+
+      $("#efImageManager").innerHTML = `
+        <div class="image-tile is-primary">
+          <img src="${urlData.publicUrl}" alt="">
+          <button type="button" class="image-tile-remove" id="efRemoveImage">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+          </button>
+        </div>`;
+      $("#efRemoveImage").addEventListener("click", ()=>{
+        entityFormState.imageUrl = null;
+        renderEntityUploadTile();
+      });
+    });
+  }
+  const removeBtn = $("#efRemoveImage");
+  if(removeBtn){
+    removeBtn.addEventListener("click", ()=>{
+      entityFormState.imageUrl = null;
+      renderEntityUploadTile();
+    });
+  }
+}
+
+function renderEntityUploadTile(){
+  $("#efImageManager").innerHTML = `
+    <label class="image-upload-tile" id="efUploadTile">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Загрузить</span>
+      <input type="file" id="efImageInput" accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none;">
+    </label>`;
+  bindEntityImageUpload(entityFormState.kind);
+}
+
+/* ============================================================
+   ORDERS VIEW
+   ============================================================ */
+function renderOrdersView(){
+  let list = STATE.orders.slice();
+  if(STATE.ordersStatusFilter !== "all"){
+    list = list.filter(o=>o.status === STATE.ordersStatusFilter);
+  }
+
+  dom.viewContent.innerHTML = `
+    <div class="view-toolbar">
+      <div class="toolbar-left">
+        <select class="filter-select" id="ordersStatusFilter">
+          <option value="all">Все статусы</option>
+          <option value="pending">Ожидает</option>
+          <option value="confirmed">Подтверждён</option>
+          <option value="processing">В обработке</option>
+          <option value="shipped">Отправлен</option>
+          <option value="completed">Завершён</option>
+          <option value="cancelled">Отменён</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel">
+      ${list.length ? `
+      <table class="data-table">
+        <thead><tr><th>Клиент</th><th>Телефон</th><th>Товаров</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr></thead>
+        <tbody>
+          ${list.map(o=>`
+            <tr style="cursor:pointer;" data-open-order="${o.id}">
+              <td class="table-name-main">${escapeHtml(o.customer_name)}</td>
+              <td>${escapeHtml(o.phone)}</td>
+              <td>${(o.order_items||[]).length}</td>
+              <td class="price-cell">${fmtMoney(o.total)}</td>
+              <td>${orderStatusBadge(o.status)}</td>
+              <td style="color:var(--ink-400);font-size:12px;">${fmtDate(o.created_at)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>` : emptyRow("Заказов пока нет", "Заказы клиентов появятся здесь автоматически")}
+    </div>
+  `;
+
+  $("#ordersStatusFilter").value = STATE.ordersStatusFilter;
+  $("#ordersStatusFilter").addEventListener("change", (e)=>{
+    STATE.ordersStatusFilter = e.target.value;
+    renderOrdersView();
+  });
+  $$("[data-open-order]").forEach(row=>{
+    row.addEventListener("click", ()=>openOrderDetail(row.dataset.openOrder));
+  });
+}
+
+function openOrderDetail(orderId){
+  const order = STATE.orders.find(o=>o.id===orderId);
+  if(!order) return;
+  const items = order.order_items || [];
+
+  const html = `
+  <div class="modal-scrim" id="orderDetailScrim"></div>
+  <div class="modal-panel" id="orderDetailPanel">
+    <div class="modal-panel-head">
+      <div class="modal-panel-title">Заказ · ${escapeHtml(order.customer_name)}</div>
+      <button class="modal-panel-close" id="orderDetailClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
+      </button>
+    </div>
+    <div class="modal-panel-body">
+      <div class="form-row">
+        <label class="form-label">Статус заказа</label>
+        <select class="form-select order-status-select" id="orderStatusSelect">
+          <option value="pending" ${order.status==='pending'?'selected':''}>Ожидает</option>
+          <option value="confirmed" ${order.status==='confirmed'?'selected':''}>Подтверждён</option>
+          <option value="processing" ${order.status==='processing'?'selected':''}>В обработке</option>
+          <option value="shipped" ${order.status==='shipped'?'selected':''}>Отправлен</option>
+          <option value="completed" ${order.status==='completed'?'selected':''}>Завершён</option>
+          <option value="cancelled" ${order.status==='cancelled'?'selected':''}>Отменён</option>
+        </select>
+      </div>
+
+      <div class="order-info-grid">
+        <div class="order-info-item">
+          <div class="order-info-label">Телефон</div>
+          <div class="order-info-value">${escapeHtml(order.phone||'—')}</div>
+        </div>
+        <div class="order-info-item">
+          <div class="order-info-label">Город</div>
+          <div class="order-info-value">${escapeHtml(order.city||'—')}</div>
+        </div>
+        <div class="order-info-item" style="grid-column:1/3;">
+          <div class="order-info-label">Адрес</div>
+          <div class="order-info-value">${escapeHtml(order.address||'—')}</div>
+        </div>
+        ${order.note ? `
+        <div class="order-info-item" style="grid-column:1/3;">
+          <div class="order-info-label">Комментарий</div>
+          <div class="order-info-value">${escapeHtml(order.note)}</div>
+        </div>` : ''}
+      </div>
+
+      <div class="form-section-title">Товары</div>
+      ${items.map(it=>`
+        <div class="order-item-row">
+          <span>${escapeHtml(it.product_name)} ${it.variant ? `<span style="color:var(--ink-400);">· ${escapeHtml(it.variant)}</span>` : ''} × ${it.quantity}</span>
+          <span>${fmtMoney(it.price * it.quantity)}</span>
+        </div>
+      `).join("")}
+      <div class="order-total-row"><span>Итого</span><span>${fmtMoney(order.total)}</span></div>
+    </div>
+    <div class="modal-panel-foot">
+      <button class="btn btn-secondary" id="orderDetailCancel">Закрыть</button>
+      <button class="btn btn-primary" id="orderDetailSave">Сохранить статус</button>
+    </div>
+  </div>
+  `;
+
+  document.body.insertAdjacentHTML("beforeend", html);
+  requestAnimationFrame(()=>{
+    $("#orderDetailScrim").classList.add("open");
+    $("#orderDetailPanel").classList.add("open");
+  });
+  document.body.style.overflow = "hidden";
+
+  function closeForm(){
+    $("#orderDetailScrim").classList.remove("open");
+    $("#orderDetailPanel").classList.remove("open");
+    setTimeout(()=>{
+      $("#orderDetailScrim")?.remove();
+      $("#orderDetailPanel")?.remove();
+      document.body.style.overflow = "";
+    }, 320);
+  }
+  $("#orderDetailClose").addEventListener("click", closeForm);
+  $("#orderDetailCancel").addEventListener("click", closeForm);
+  $("#orderDetailScrim").addEventListener("click", closeForm);
+
+  $("#orderDetailSave").addEventListener("click", async ()=>{
+    const newStatus = $("#orderStatusSelect").value;
+    const saveBtn = $("#orderDetailSave");
+    saveBtn.disabled = true;
+    const { error } = await sb.from("orders").update({status:newStatus}).eq("id", order.id);
+    saveBtn.disabled = false;
+    if(error){ toast("Ошибка обновления статуса: " + error.message, "error"); return; }
+    await reloadOrders();
+    if(STATE.view === "orders") renderOrdersView();
+    else if(STATE.view === "dashboard") renderDashboard();
+    toast("Статус заказа обновлён", "success");
+    closeForm();
+  });
+}
+
+/* ============================================================
+   CONFIRM DIALOG (delete confirmations)
+   ============================================================ */
+function confirmDialog({title, body, confirmLabel, onConfirm}){
+  const html = `
+  <div class="confirm-scrim" id="confirmScrim">
+    <div class="confirm-box">
+      <div class="confirm-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </div>
+      <div class="confirm-title">${title}</div>
+      <div class="confirm-body">${body}</div>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" id="confirmCancel">Отмена</button>
+        <button class="btn btn-danger-ghost" id="confirmOk" style="background:var(--danger);color:var(--white);">${confirmLabel}</button>
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML("beforeend", html);
+  requestAnimationFrame(()=>$("#confirmScrim").classList.add("open"));
+
+  function close(){
+    $("#confirmScrim").classList.remove("open");
+    setTimeout(()=>$("#confirmScrim")?.remove(), 220);
+  }
+  $("#confirmCancel").addEventListener("click", close);
+  $("#confirmScrim").addEventListener("click", (e)=>{ if(e.target.id==="confirmScrim") close(); });
+  $("#confirmOk").addEventListener("click", async ()=>{
+    $("#confirmOk").disabled = true;
+    await onConfirm();
+    close();
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+checkExistingSession();
+
+sb.auth.onAuthStateChange((event)=>{
+  if(event === "SIGNED_OUT"){
+    dom.appShell.classList.remove("active");
+    dom.authScreen.style.display = "flex";
+  }
+});
+
+})();
+</script>
+</body>
+</html>
+
+</body>
+</html>
